@@ -56,7 +56,7 @@ def main():
             outputs.append(features.clone())
     assert all(torch.equal(v, before[k]) for k,v in model.named_buffers())
     combined = torch.stack(outputs)
-    report = {'dataset':args.dataset,'epoch':manifest['epoch'],'checkpoint_sha256':checksum.hexdigest(),
+    report = {'dataset':args.dataset,'checkpoint_sha256':checksum.hexdigest(),
               'all_six_conditions_finite':True,'inference_buffers_unchanged':True,
               'compatible_missing_training_buffers':mismatch.missing_keys}
     if args.reference_output:

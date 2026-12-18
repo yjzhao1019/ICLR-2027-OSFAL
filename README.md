@@ -1,11 +1,9 @@
-# OSFAL — ICLR 2027
+# OSFAL——【ICLR 2027】
 
 Official implementation of **OSFAL: Orthogonal Cross-Spectral Feature
 Alignment and Layer-Localized Cross-View Learning for Any-Scenario Person
 Re-Identification**.
 
-[Paper and discussion](https://openreview.net/forum?id=3WJt45k8b3) |
-[Google Drive weights](https://drive.google.com/drive/folders/1X7bQMqQuXFoDcOQKJKRr5ZJXS9EhQsOI?usp=sharing) |
 [Checkpoints](checkpoints/README.md) |
 [Reproduction details](docs/REPRODUCIBILITY.md)
 
@@ -22,10 +20,10 @@ OSFAL addresses spectral and view variations through two components:
 
 ## Results and pretrained models
 
-| Dataset | mAP | Rank-1 | Rank-5 | Rank-10 | Model |
-|---|---:|---:|---:|---:|---|
-| WHU-MARS-1000 | 12.3 | 34.3 | 51.4 | 58.8 | [Epoch 114](https://drive.google.com/drive/folders/1X7bQMqQuXFoDcOQKJKRr5ZJXS9EhQsOI?usp=sharing) |
-| WHU-MARS-2337 | 10.4 | 28.8 | 43.5 | 50.8 | [Epoch 117](https://drive.google.com/drive/folders/1X7bQMqQuXFoDcOQKJKRr5ZJXS9EhQsOI?usp=sharing) |
+| Dataset | mAP | Rank-1 | Rank-5 | Rank-10
+|---|---:|---:|---:|---:
+| WHU-MARS-1000 | 12.3 | 34.3 | 51.4 | 58.8
+| WHU-MARS-2337 | 10.4 | 28.8 | 43.5 | 50.8
 
 All metrics are percentages under the standard full-scenario protocol.
 The weights are the original author checkpoints. See the
@@ -48,8 +46,7 @@ pip install -r requirements.txt
 Download both model weights from
 [Google Drive](https://drive.google.com/drive/folders/1X7bQMqQuXFoDcOQKJKRr5ZJXS9EhQsOI?usp=sharing).
 Place the downloaded files in
-`checkpoints/` and follow the filename mapping in its
-[README](checkpoints/README.md); the Google Drive filenames omit the epoch.
+`checkpoints/` using the filenames listed in its [README](checkpoints/README.md).
 The GitHub repository contains code and checkpoint metadata, not model weights.
 
 ## Dataset

@@ -2,7 +2,7 @@
 
 Both original paper weights were checked after preparing this release:
 
-- WHU-MARS-1000 epoch 114 and WHU-MARS-2337 epoch 117 load with all learned
+- The WHU-MARS-1000 and WHU-MARS-2337 checkpoints load with all learned
   parameters and inference statistics present.
 - Both produce finite 768-dimensional features for RGB/NIR/TIR under
   Ground and Aerial camera labels, without changing inference buffers.

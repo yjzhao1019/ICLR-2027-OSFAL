@@ -103,7 +103,7 @@ TEST:
   EVAL: True
   IMS_PER_BATCH: 1024
   RE_RANKING: False
-  WEIGHT: 'checkpoints/osfal_whumars1000_epoch114.pth'
+  WEIGHT: 'checkpoints/osfal_whumars1000.pth'
   NECK_FEAT: 'before'
   FEAT_NORM: 'yes'
 

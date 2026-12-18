@@ -1,6 +1,5 @@
 {
   "dataset": "1000",
-  "epoch": 114,
   "checkpoint_sha256": "be9af82ab7f023ce8d04d1aaaef333bacf62bdeb7efa58ea7016883ea41aa638",
   "all_six_conditions_finite": true,
   "inference_buffers_unchanged": true,
