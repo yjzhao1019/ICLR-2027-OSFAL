@@ -48,7 +48,8 @@ pip install -r requirements.txt
 Download both model weights from
 [Google Drive](https://drive.google.com/drive/folders/1X7bQMqQuXFoDcOQKJKRr5ZJXS9EhQsOI?usp=sharing).
 Place the downloaded files in
-`checkpoints/` using the filenames listed in its [README](checkpoints/README.md).
+`checkpoints/` and follow the filename mapping in its
+[README](checkpoints/README.md); the Google Drive filenames omit the epoch.
 The GitHub repository contains code and checkpoint metadata, not model weights.
 
 ## Dataset

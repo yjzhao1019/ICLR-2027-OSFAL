@@ -19,7 +19,22 @@ training**, not the extended-training epoch-129 checkpoint. The 1000 best
 mAP checkpoint is epoch 113; the released epoch-114 file is the paper's
 Rank-1 checkpoint. Do not combine metrics from independent checkpoints.
 
-After downloading, place the files here:
+The Google Drive filenames omit the epoch. After placing both downloads
+in `checkpoints/`, rename them to match the configs and manifest:
+
+| Google Drive filename | Filename used by the code |
+|---|---|
+| `osfal_whumars1000.pth` | `osfal_whumars1000_epoch114.pth` |
+| `osfal_whumars2337.pth` | `osfal_whumars2337_epoch117.pth` |
+
+From the repository root:
+
+```bash
+mv checkpoints/osfal_whumars1000.pth checkpoints/osfal_whumars1000_epoch114.pth
+mv checkpoints/osfal_whumars2337.pth checkpoints/osfal_whumars2337_epoch117.pth
+```
+
+The resulting layout is:
 
 ```text
 checkpoints/
