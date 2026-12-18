@@ -1,0 +1,9 @@
+{
+  "dataset": "2337",
+  "epoch": 117,
+  "checkpoint_sha256": "e50a2b745294bbca15cbee43d3626750eafa40750306fc213b79558f007eb3a5",
+  "all_six_conditions_finite": true,
+  "inference_buffers_unchanged": true,
+  "compatible_missing_training_buffers": [],
+  "reference_max_abs_error": 0.0
+}

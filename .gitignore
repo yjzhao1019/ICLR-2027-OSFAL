@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+.venv/
+.idea/
+.vscode/
+.DS_Store
+data/
+pretrained/
+outputs/
+logs/
+test_output/
+*.log
+*.tar.gz
+*.zip
+checkpoints/*.partial
+checkpoints/*.pth
+checkpoints/*.pt

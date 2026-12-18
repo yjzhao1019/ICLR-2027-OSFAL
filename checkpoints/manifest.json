@@ -1,0 +1,20 @@
+{
+  "1000": {
+    "filename": "osfal_whumars1000_epoch114.pth",
+    "dataset": "WHU-MARS-1000",
+    "epoch": 114,
+    "config": "configs/osfal_whumars1000.yml",
+    "bytes": 364002044,
+    "sha256": "be9af82ab7f023ce8d04d1aaaef333bacf62bdeb7efa58ea7016883ea41aa638",
+    "metrics_percent": {"mAP": 12.33648920691873, "rank1": 34.34816598892212, "rank5": 51.36612057685852, "rank10": 58.829039335250854}
+  },
+  "2337": {
+    "filename": "osfal_whumars2337_epoch117.pth",
+    "dataset": "WHU-MARS-2337",
+    "epoch": 117,
+    "config": "configs/osfal_whumars2337.yml",
+    "bytes": 374767504,
+    "sha256": "e50a2b745294bbca15cbee43d3626750eafa40750306fc213b79558f007eb3a5",
+    "metrics_percent": {"mAP": 10.355074518758704, "rank1": 28.76165211200714, "rank5": 43.54860186576843, "rank10": 50.80559253692627}
+  }
+}
