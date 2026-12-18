@@ -4,8 +4,6 @@ Official implementation of **OSFAL: Orthogonal Cross-Spectral Feature
 Alignment and Layer-Localized Cross-View Learning for Any-Scenario Person
 Re-Identification**.
 
-[Checkpoints](checkpoints/README.md) |
-[Reproduction details](docs/REPRODUCIBILITY.md)
 
 ![OSFAL overview](assets/overview.png)
 
@@ -18,16 +16,13 @@ OSFAL addresses spectral and view variations through two components:
   applies bidirectional Ground/Aerial contrastive supervision within each
   modality. It introduces no additional inference branch.
 
-## Results and pretrained models
+## Results
 
 | Dataset | mAP | Rank-1 | Rank-5 | Rank-10
 |---|---:|---:|---:|---:
 | WHU-MARS-1000 | 12.3 | 34.3 | 51.4 | 58.8
 | WHU-MARS-2337 | 10.4 | 28.8 | 43.5 | 50.8
 
-All metrics are percentages under the standard full-scenario protocol.
-The weights are the original author checkpoints. See the
-[manifest](checkpoints/manifest.json) for full-precision results and hashes.
 
 ## Installation
 
@@ -45,9 +40,13 @@ pip install -r requirements.txt
 
 Download both model weights from
 [Google Drive](https://drive.google.com/drive/folders/1X7bQMqQuXFoDcOQKJKRr5ZJXS9EhQsOI?usp=sharing).
-Place the downloaded files in
-`checkpoints/` using the filenames listed in its [README](checkpoints/README.md).
-The GitHub repository contains code and checkpoint metadata, not model weights.
+Before evaluation, place them at the following paths relative to the repository root:
+
+```text
+checkpoints/osfal_whumars1000.pth
+checkpoints/osfal_whumars2337.pth
+```
+
 
 ## Dataset
 
@@ -66,9 +65,6 @@ data/
     └── test/{RGB,IR,Thermal}/
 ```
 
-On disk, `IR` denotes NIR and `Thermal` denotes TIR. Use the original
-train/query/test splits. Set `DATASETS.ROOT_DIR` to the directory containing
-these dataset folders. Dataset images are not included in this repository.
 
 ## Evaluation
 
@@ -83,10 +79,6 @@ CUDA_VISIBLE_DEVICES=0 python test.py \
   --config_file configs/osfal_whumars2337.yml \
   DATASETS.ROOT_DIR /path/to/data
 ```
-
-For a GPU with less memory, append `TEST.IMS_PER_BATCH 256`. Retrieval uses
-normalized final features, excludes all same-camera candidates, and does
-not use re-ranking or test-time mean updates.
 
 ## Training
 
@@ -103,25 +95,24 @@ CUDA_VISIBLE_DEVICES=0,1,2,3 torchrun --nproc_per_node=4 --master_port=16667 \
   DATASETS.ROOT_DIR /path/to/data OUTPUT_DIR outputs/whumars2337
 ```
 
-Both configs train for 120 epochs with seed 1234. `IMS_PER_BATCH=256`
-counts global images per modality; there are 768 images across all three
-modalities. Evaluation is every 10 epochs through epoch 80 and every epoch
-afterward. The code saves the rolling training state and independent best
-Rank-1 and best-mAP models. Use a fresh output directory for a new run.
-
-See [reproduction details](docs/REPRODUCIBILITY.md) for sampling, the loss
-schedule, checkpoint compatibility, resume settings and ablation overrides.
-
 ## Acknowledgements and citation
 
 Our implementation builds on [WHU-MARS/UAD](https://github.com/msm8976/WHU-MARS)
-and [TransReID](https://github.com/damo-cv/TransReID). Please cite OSFAL and
-the WHU-MARS benchmark when using this work. The paper's current metadata
-and citation export are available on [OpenReview](https://openreview.net/forum?id=3WJt45k8b3).
+and [TransReID](https://github.com/damo-cv/TransReID).
 
-See [third-party notices](THIRD_PARTY_NOTICES.md) for attribution and the
-applicable upstream licensing information.
+If you find our work useful, please cite OSFAL in your work as follows:
 
-Original OSFAL contributions are MIT-licensed; the license does not
-relicense upstream code or dataset images. See [LICENSE](LICENSE).
-Release checks are summarized in [validation notes](docs/VALIDATION.md).
+```bibtex
+@inproceedings{osfal2027,
+  title     = {OSFAL: Orthogonal Cross-Spectral Feature Alignment and Layer-Localized Cross-View Learning for Any-Scenario Person Re-Identification},
+  author    = {Yujian Zhao and Haoxuan Xu and Hankun Liu and Bo Li and Guanglin Niu},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027}
+}
+```
+
+## License
+
+Original OSFAL contributions are released under the
+[MIT License](https://opensource.org/license/mit).
+Third-party code retains its original copyright notices and license terms.
