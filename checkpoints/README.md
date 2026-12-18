@@ -1,7 +1,8 @@
 # Paper checkpoints
 
-The two original author weights are distributed separately through Google
-Drive. They are model state dictionaries, not resumable optimizer checkpoints. Both include the
+Download the two original author weights from
+[Google Drive](https://drive.google.com/drive/folders/1X7bQMqQuXFoDcOQKJKRr5ZJXS9EhQsOI?usp=sharing).
+They are model state dictionaries, not resumable optimizer checkpoints. Both include the
 encoder, OCSFA matrices, modality EMA means, BN state and LLCVL selector state.
 
 | Dataset | Epoch | mAP | Rank-1 | Rank-5 | Rank-10 |
@@ -18,8 +19,7 @@ training**, not the extended-training epoch-129 checkpoint. The 1000 best
 mAP checkpoint is epoch 113; the released epoch-114 file is the paper's
 Rank-1 checkpoint. Do not combine metrics from independent checkpoints.
 
-The Google Drive download link will be added when available. After
-downloading, place the files here:
+After downloading, place the files here:
 
 ```text
 checkpoints/
@@ -27,5 +27,9 @@ checkpoints/
   osfal_whumars2337_epoch117.pth
 ```
 
-The model files are ignored by Git. Run `python tools/check_release.py
---dataset 1000` (or `2337`) to check the file hash and model loading.
+The model files are ignored by Git. Check the hashes and model loading with:
+
+```bash
+python tools/check_release.py --dataset 1000
+python tools/check_release.py --dataset 2337
+```
