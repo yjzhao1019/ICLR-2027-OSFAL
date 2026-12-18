@@ -112,21 +112,6 @@ Rank-1 and best-mAP models. Use a fresh output directory for a new run.
 See [reproduction details](docs/REPRODUCIBILITY.md) for sampling, the loss
 schedule, checkpoint compatibility, resume settings and ablation overrides.
 
-## Code map
-
-| Component | Implementation |
-|---|---|
-| OCSFA spectral canonicalization | `model/cfot.py` |
-| LLCVL block localization | `loss/adaptive_view_layer_selector.py` |
-| LLCVL cross-view loss | `loss/cross_view_prototype_loss.py` |
-| Shared encoder and integration | `model/make_model.py` |
-| Training and evaluation | `processor/processor.py` |
-| Modality-balanced PKM sampler | `datasets/sampler_ddp.py` |
-
-The internal names `CFOT` and `BACKBONE_VIEW` are retained for compatibility
-with the original checkpoints. The supplied configs enable the OSFAL
-components described above.
-
 ## Acknowledgements and citation
 
 Our implementation builds on [WHU-MARS/UAD](https://github.com/msm8976/WHU-MARS)
