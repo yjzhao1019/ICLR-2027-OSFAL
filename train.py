@@ -11,28 +11,28 @@ import numpy as np
 import os
 import argparse
 import logging
-# from timm.scheduler import create_scheduler
 from config import cfg
 
 
 def setup_cuda_visible_devices(cfg):
-    env_devices = os.environ.get('CUDA_VISIBLE_DEVICES')
-    alias_devices = os.environ.get('CUDA_VISIBLE_DEVICE')
+    env_devices = os.environ.get("CUDA_VISIBLE_DEVICES")
+    alias_devices = os.environ.get("CUDA_VISIBLE_DEVICE")
     if env_devices:
         return
     if alias_devices:
-        os.environ['CUDA_VISIBLE_DEVICES'] = alias_devices
+        os.environ["CUDA_VISIBLE_DEVICES"] = alias_devices
     elif cfg.MODEL.DEVICE_ID:
-        os.environ['CUDA_VISIBLE_DEVICES'] = cfg.MODEL.DEVICE_ID
+        os.environ["CUDA_VISIBLE_DEVICES"] = cfg.MODEL.DEVICE_ID
 
 
 def resolve_local_rank(args):
-    env_local_rank = os.environ.get('LOCAL_RANK')
+    env_local_rank = os.environ.get("LOCAL_RANK")
     if env_local_rank is not None:
         return int(env_local_rank)
     if args.local_rank is not None and args.local_rank >= 0:
         return int(args.local_rank)
     return 0
+
 
 def set_seed(seed):
     torch.manual_seed(seed)
@@ -44,114 +44,61 @@ def set_seed(seed):
     torch.backends.cudnn.benchmark = True
 
 
-def configure_cfot_view_tuning(cfg, model, logger):
-    """Load a frozen spectral state and expose only the Aerial Cayley map."""
-    if not cfg.MODEL.CFOT_TUNE_VIEW_ONLY:
-        return
-    init_path = cfg.MODEL.CFOT_INIT_CHECKPOINT.strip()
-    if not init_path:
-        raise ValueError('CFOT_TUNE_VIEW_ONLY requires CFOT_INIT_CHECKPOINT')
-    if not (cfg.MODEL.CFOT_USE_SPECTRAL and cfg.MODEL.CFOT_USE_VIEW):
-        raise ValueError('CFOT_TUNE_VIEW_ONLY requires both spectral and view axes')
-    if not os.path.isfile(init_path):
-        raise FileNotFoundError(init_path)
-
-    payload = torch.load(init_path, map_location='cpu')
-    state = payload.get('model', payload) if isinstance(payload, dict) else payload
-    state = {
-        key.replace('module.', '', 1): value for key, value in state.items()
-    }
-    incompatible = model.load_state_dict(state, strict=True)
-    if incompatible.missing_keys or incompatible.unexpected_keys:
-        raise RuntimeError(
-            'unexpected initialization mismatch: missing={}, unexpected={}'.format(
-                incompatible.missing_keys, incompatible.unexpected_keys
-            )
-        )
-
-    cfot = getattr(model, 'cfot', None)
-    if cfot is None or cfot.view_vectors is None:
-        raise RuntimeError('view-only tuning requires factorized CFOT view vectors')
-    with torch.no_grad():
-        identity = cfot._identity_orthogonal_init(cfot.view_vectors.size(0)).to(
-            device=cfot.view_vectors.device,
-            dtype=cfot.view_vectors.dtype,
-        )
-        cfot.view_vectors.copy_(identity)
-    for parameter in model.parameters():
-        parameter.requires_grad_(False)
-    cfot.view_vectors.requires_grad_(True)
-    logger.info(
-        'CFOT view-only tuning: loaded %s, reset Q_Aerial to identity, and froze all but %s (%d parameters)',
-        init_path,
-        'cfot.view_vectors',
-        cfot.view_vectors.numel(),
-    )
-
-if __name__ == '__main__':
-
+if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="ReID Baseline Training")
     parser.add_argument(
         "--config_file", default="", help="path to config file", type=str
     )
-
-    parser.add_argument("opts", help="Modify config options using the command-line", default=None,
-                        nargs=argparse.REMAINDER)
+    parser.add_argument(
+        "opts",
+        help="Modify config options using the command-line",
+        default=None,
+        nargs=argparse.REMAINDER,
+    )
     parser.add_argument("--local_rank", default=-1, type=int)
-    parser.add_argument('--local-rank', type=int, dest='local_rank')
+    parser.add_argument("--local-rank", type=int, dest="local_rank")
     args = parser.parse_args()
-
     if args.config_file != "":
         cfg.merge_from_file(args.config_file)
     cfg.merge_from_list(args.opts)
     cfg.freeze()
-
     setup_cuda_visible_devices(cfg)
     args.local_rank = resolve_local_rank(args)
-
     set_seed(cfg.SOLVER.SEED)
-
     if cfg.MODEL.DIST_TRAIN:
         torch.cuda.set_device(args.local_rank)
-
     output_dir = cfg.OUTPUT_DIR
-    if output_dir and not os.path.exists(output_dir):
+    if output_dir and (not os.path.exists(output_dir)):
         os.makedirs(output_dir)
-
     is_main_process = not cfg.MODEL.DIST_TRAIN or args.local_rank == 0
     logger = setup_logger(
-        "transreid",
-        output_dir if is_main_process else None,
-        if_train=True,
+        "transreid", output_dir if is_main_process else None, if_train=True
     )
     if not is_main_process:
         logger.setLevel(logging.WARNING)
     logger.info("Saving model in the path :{}".format(cfg.OUTPUT_DIR))
     logger.info(args)
-
     if args.config_file != "":
         logger.info("Loaded configuration file {}".format(args.config_file))
-        # with open(args.config_file, 'r') as cf:
-        #     config_str = "\n" + cf.read()
-        #     logger.info(config_str)
-    if not cfg.MODEL.DIST_TRAIN or args.local_rank==0:
+    if not cfg.MODEL.DIST_TRAIN or args.local_rank == 0:
         logger.info("Running with config:\n{}".format(cfg))
-
-    if cfg.MODEL.DIST_TRAIN and not torch.distributed.is_initialized():
-        torch.distributed.init_process_group(backend='nccl', init_method='env://')
-
-    train_loader, train_loader_normal, val_loaders, num_querys, num_classes, camera_num, view_num = make_dataloader(cfg)
-
-    model = make_model(cfg, num_class=num_classes, camera_num=camera_num, view_num = view_num)
-
-    configure_cfot_view_tuning(cfg, model, logger)
-
-    loss_func, center_criterion = make_loss(cfg, num_classes=num_classes)
-
-    optimizer, optimizer_center = make_optimizer(cfg, model, center_criterion)
-
+    if cfg.MODEL.DIST_TRAIN and (not torch.distributed.is_initialized()):
+        torch.distributed.init_process_group(backend="nccl", init_method="env://")
+    (
+        train_loader,
+        train_loader_normal,
+        val_loaders,
+        num_querys,
+        num_classes,
+        camera_num,
+        view_num,
+    ) = make_dataloader(cfg)
+    model = make_model(
+        cfg, num_class=num_classes, camera_num=camera_num, view_num=view_num
+    )
+    (loss_func, center_criterion) = make_loss(cfg, num_classes=num_classes)
+    (optimizer, optimizer_center) = make_optimizer(cfg, model, center_criterion)
     scheduler = create_scheduler(cfg, optimizer)
-
     do_train(
         cfg,
         model,
@@ -162,5 +109,6 @@ if __name__ == '__main__':
         optimizer_center,
         scheduler,
         loss_func,
-        num_querys, args.local_rank
+        num_querys,
+        args.local_rank,
     )

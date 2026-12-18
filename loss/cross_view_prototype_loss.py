@@ -11,7 +11,7 @@ class CrossViewPrototypeLoss(nn.Module):
     def __init__(self, temperature=0.20):
         super().__init__()
         if temperature <= 0:
-            raise ValueError('temperature must be positive')
+            raise ValueError("temperature must be positive")
         self.temperature = float(temperature)
         self.last_stats = {}
 
@@ -47,12 +47,20 @@ class CrossViewPrototypeLoss(nn.Module):
             aerial = torch.stack(aerial_prototypes)
             logits = ground @ aerial.t() / self.temperature
             targets = torch.arange(logits.size(0), device=logits.device)
-            losses.append(0.5 * (F.cross_entropy(logits, targets) + F.cross_entropy(logits.t(), targets)))
+            losses.append(
+                0.5
+                * (
+                    F.cross_entropy(logits, targets)
+                    + F.cross_entropy(logits.t(), targets)
+                )
+            )
 
             similarities = ground @ aerial.t()
             positive_similarities.append(similarities.diagonal().mean())
             off_diagonal = similarities[
-                ~torch.eye(similarities.size(0), dtype=torch.bool, device=similarities.device)
+                ~torch.eye(
+                    similarities.size(0), dtype=torch.bool, device=similarities.device
+                )
             ]
             if off_diagonal.numel() > 0:
                 negative_similarities.append(off_diagonal.mean())
@@ -61,10 +69,18 @@ class CrossViewPrototypeLoss(nn.Module):
 
         loss = torch.stack(losses).mean() if losses else zero
         self.last_stats = {
-            'loss': float(loss.detach()),
-            'prototype_pairs': prototype_pairs,
-            'active_modalities': active_modalities,
-            'positive_similarity': float(torch.stack(positive_similarities).mean().detach()) if positive_similarities else 0.0,
-            'negative_similarity': float(torch.stack(negative_similarities).mean().detach()) if negative_similarities else 0.0,
+            "loss": float(loss.detach()),
+            "prototype_pairs": prototype_pairs,
+            "active_modalities": active_modalities,
+            "positive_similarity": (
+                float(torch.stack(positive_similarities).mean().detach())
+                if positive_similarities
+                else 0.0
+            ),
+            "negative_similarity": (
+                float(torch.stack(negative_similarities).mean().detach())
+                if negative_similarities
+                else 0.0
+            ),
         }
         return loss

@@ -6,13 +6,17 @@ from collections import defaultdict
 
 DISTMAT_Q_CHUNK = 4000
 
+
 def euclidean_distance(qf, gf):
     m = qf.shape[0]
     n = gf.shape[0]
-    dist_mat = torch.pow(qf, 2).sum(dim=1, keepdim=True).expand(m, n) + \
-               torch.pow(gf, 2).sum(dim=1, keepdim=True).expand(n, m).t()
+    dist_mat = (
+        torch.pow(qf, 2).sum(dim=1, keepdim=True).expand(m, n)
+        + torch.pow(gf, 2).sum(dim=1, keepdim=True).expand(n, m).t()
+    )
     dist_mat.addmm_(qf, gf.t(), beta=1, alpha=-2)
     return dist_mat.cpu()
+
 
 def iter_euclidean_distance_chunks(qf, gf, q_chunk_size=DISTMAT_Q_CHUNK):
     num_q = qf.shape[0]
@@ -25,6 +29,7 @@ def iter_euclidean_distance_chunks(qf, gf, q_chunk_size=DISTMAT_Q_CHUNK):
         dist_chunk = torch.pow(q_chunk, 2).sum(dim=1, keepdim=True) + gf_sq
         dist_chunk.addmm_(q_chunk, gf_t, beta=1, alpha=-2)
         yield dist_chunk.cpu()
+
 
 def compute_indices_chunked(qf, gf, top_k=0, q_chunk_size=DISTMAT_Q_CHUNK):
     indices_chunks = []
@@ -42,6 +47,7 @@ def compute_indices_chunked(qf, gf, top_k=0, q_chunk_size=DISTMAT_Q_CHUNK):
         return np.empty((0, width), dtype=np.int32)
     return np.concatenate(indices_chunks, axis=0)
 
+
 def cosine_similarity(qf, gf):
     epsilon = 0.00001
     dist_mat = qf.mm(gf.t())
@@ -54,6 +60,7 @@ def cosine_similarity(qf, gf):
     dist_mat = np.arccos(dist_mat)
     return dist_mat
 
+
 def top_k_indices(distmat, top_k):
     num_q, num_g = distmat.shape
     k = min(top_k, num_g)
@@ -65,7 +72,10 @@ def top_k_indices(distmat, top_k):
     indices = np.take_along_axis(top_k_idx, sorted_order, axis=1)
     return indices.astype(np.int32)
 
-def eval_func_top_k(indices, q_pids, g_pids, q_camids, g_camids, q_mids, g_mids, max_rank=50):
+
+def eval_func_top_k(
+    indices, q_pids, g_pids, q_camids, g_camids, q_mids, g_mids, max_rank=50
+):
     """Evaluation with market1501 metric, optimized for large datasets by limiting to top_k gallery samples per query."""
     num_q, num_g = indices.shape
 
@@ -77,7 +87,7 @@ def eval_func_top_k(indices, q_pids, g_pids, q_camids, g_camids, q_mids, g_mids,
     # compute cmc curve for each query
     all_cmc = []
     all_AP = []
-    num_valid_q = 0.  # number of valid query
+    num_valid_q = 0.0  # number of valid query
     for q_idx in range(num_q):
         # get query pid and camid
         q_pid = q_pids[q_idx]
@@ -93,7 +103,7 @@ def eval_func_top_k(indices, q_pids, g_pids, q_camids, g_camids, q_mids, g_mids,
         # remove gallery samples that have the same pid and camid with query
         order = indices[q_idx]  # select one row
         # remove = (g_pids[order] == q_pid) & (g_camids[order] == q_camid) # market1501 metric
-        remove = (g_camids[order] == q_camid) # sysu metric
+        remove = g_camids[order] == q_camid  # sysu metric
         keep = np.invert(remove)
 
         # compute cmc curve
@@ -107,11 +117,11 @@ def eval_func_top_k(indices, q_pids, g_pids, q_camids, g_camids, q_mids, g_mids,
         if cmc.shape[0] < max_rank:
             pad_width = max_rank - cmc.shape[0]
             if cmc.shape[0] > 0:
-                cmc = np.pad(cmc, (0, pad_width), mode='edge')
+                cmc = np.pad(cmc, (0, pad_width), mode="edge")
             else:
-                cmc = np.pad(cmc, (0, pad_width), mode='constant')
+                cmc = np.pad(cmc, (0, pad_width), mode="constant")
         all_cmc.append(cmc)
-        num_valid_q += 1.
+        num_valid_q += 1.0
 
         # compute average precision
         # reference: https://en.wikipedia.org/wiki/Evaluation_measures_(information_retrieval)#Average_precision
@@ -130,10 +140,11 @@ def eval_func_top_k(indices, q_pids, g_pids, q_camids, g_camids, q_mids, g_mids,
 
     return all_cmc, mAP
 
+
 def eval_func(indices, q_pids, g_pids, q_camids, g_camids, max_rank=50):
     """Evaluation with market1501 metric
-        Key: for each query identity, its gallery images from the same camera view are discarded.
-        """
+    Key: for each query identity, its gallery images from the same camera view are discarded.
+    """
     num_q, num_g = indices.shape
     # distmat g
     #    q    1 3 2 4
@@ -147,7 +158,7 @@ def eval_func(indices, q_pids, g_pids, q_camids, g_camids, max_rank=50):
     # compute cmc curve for each query
     all_cmc = []
     all_AP = []
-    num_valid_q = 0.  # number of valid query
+    num_valid_q = 0.0  # number of valid query
     for q_idx in range(num_q):
         # get query pid and camid
         q_pid = q_pids[q_idx]
@@ -156,7 +167,7 @@ def eval_func(indices, q_pids, g_pids, q_camids, g_camids, max_rank=50):
         # remove gallery samples that have the same pid and camid with query
         order = indices[q_idx]  # select one row
         # remove = (g_pids[order] == q_pid) & (g_camids[order] == q_camid) # market1501 metric
-        remove = (g_camids[order] == q_camid) # sysu dataset
+        remove = g_camids[order] == q_camid  # sysu dataset
         keep = np.invert(remove)
 
         # compute cmc curve
@@ -170,7 +181,7 @@ def eval_func(indices, q_pids, g_pids, q_camids, g_camids, max_rank=50):
         cmc[cmc > 1] = 1
 
         all_cmc.append(cmc[:max_rank])
-        num_valid_q += 1.
+        num_valid_q += 1.0
 
         # compute average precision
         # reference: https://en.wikipedia.org/wiki/Evaluation_measures_(information_retrieval)#Average_precision
@@ -190,28 +201,33 @@ def eval_func(indices, q_pids, g_pids, q_camids, g_camids, max_rank=50):
 
     return all_cmc, mAP
 
+
 _gloo_pg = None
+
+
 def get_gloo_group():
     global _gloo_pg
     if _gloo_pg is None and dist.is_initialized() and dist.get_world_size() > 1:
         _gloo_pg = dist.new_group(backend="gloo")
     return _gloo_pg
 
+
 class R1_mAP_eval:
-    def __init__(self, max_rank=50, feat_norm=True, reranking=False,
-                 top_k=50000, logger=None):
-        self.max_rank   = max_rank
-        self.feat_norm  = feat_norm
-        self.reranking  = reranking
-        self.top_k      = top_k
-        self.logger     = logger
+    def __init__(
+        self, max_rank=50, feat_norm=True, reranking=False, top_k=50000, logger=None
+    ):
+        self.max_rank = max_rank
+        self.feat_norm = feat_norm
+        self.reranking = reranking
+        self.top_k = top_k
+        self.logger = logger
         self.reset()
 
     def reset(self):
-        self.feats   = defaultdict(list)
-        self.pids    = defaultdict(list)
-        self.camids  = defaultdict(list)
-        self.modids  = defaultdict(list)
+        self.feats = defaultdict(list)
+        self.pids = defaultdict(list)
+        self.camids = defaultdict(list)
+        self.modids = defaultdict(list)
         self.query_nums = {}
 
         self.qf, self.gf = [], []
@@ -251,8 +267,10 @@ class R1_mAP_eval:
             self.camids[mode].clear()
             self.modids[mode].clear()
 
-            self.logger and self.logger.info(f"=> Split mode {mode}: "
-                                             f"query {num_query}, total query {len(self.q_pids)}")
+            self.logger and self.logger.info(
+                f"=> Split mode {mode}: "
+                f"query {num_query}, total query {len(self.q_pids)}"
+            )
 
     def _gather_to_rank0(self):
         multi_proc = dist.is_initialized() and dist.get_world_size() > 1
@@ -261,9 +279,9 @@ class R1_mAP_eval:
             return True, None
 
         # -------- DDP (world_size > 1) --------
-        rank       = dist.get_rank()
+        rank = dist.get_rank()
         world_size = dist.get_world_size()
-        gloo_pg    = get_gloo_group()
+        gloo_pg = get_gloo_group()
 
         local_pack = None
         if self.qf:
@@ -275,7 +293,7 @@ class R1_mAP_eval:
                 qmid=np.asarray(self.q_mids, dtype=np.int64),
                 gpid=np.asarray(self.g_pids, dtype=np.int64),
                 gcam=np.asarray(self.g_camids, dtype=np.int64),
-                gmid=np.asarray(self.g_mids, dtype=np.int64)
+                gmid=np.asarray(self.g_mids, dtype=np.int64),
             )
 
         if rank == 0:
@@ -289,15 +307,17 @@ class R1_mAP_eval:
     def compute(self):
         is_rank0, packs = self._gather_to_rank0()
         if not is_rank0:
-            return (None,)*7
+            return (None,) * 7
 
         if packs is None:
             qf = torch.cat(self.qf, dim=0)
             gf = torch.cat(self.gf, dim=0)
-            q_pids, q_camids, q_mids = map(np.asarray,
-                                           (self.q_pids, self.q_camids, self.q_mids))
-            g_pids, g_camids, g_mids = map(np.asarray,
-                                           (self.g_pids, self.g_camids, self.g_mids))
+            q_pids, q_camids, q_mids = map(
+                np.asarray, (self.q_pids, self.q_camids, self.q_mids)
+            )
+            g_pids, g_camids, g_mids = map(
+                np.asarray, (self.g_pids, self.g_camids, self.g_mids)
+            )
         else:
             self.qf, self.gf = [], []
             self.q_pids, self.q_camids, self.q_mids = [], [], []
@@ -315,19 +335,45 @@ class R1_mAP_eval:
                 gcam_pack = pack["gcam"]
                 gmid_pack = pack["gmid"]
 
-                self.q_pids.extend(qpid_pack.tolist() if isinstance(qpid_pack, np.ndarray) else qpid_pack)
-                self.q_camids.extend(qcam_pack.tolist() if isinstance(qcam_pack, np.ndarray) else qcam_pack)
-                self.q_mids.extend(qmid_pack.tolist() if isinstance(qmid_pack, np.ndarray) else qmid_pack)
-                self.g_pids.extend(gpid_pack.tolist() if isinstance(gpid_pack, np.ndarray) else gpid_pack)
-                self.g_camids.extend(gcam_pack.tolist() if isinstance(gcam_pack, np.ndarray) else gcam_pack)
-                self.g_mids.extend(gmid_pack.tolist() if isinstance(gmid_pack, np.ndarray) else gmid_pack)
+                self.q_pids.extend(
+                    qpid_pack.tolist()
+                    if isinstance(qpid_pack, np.ndarray)
+                    else qpid_pack
+                )
+                self.q_camids.extend(
+                    qcam_pack.tolist()
+                    if isinstance(qcam_pack, np.ndarray)
+                    else qcam_pack
+                )
+                self.q_mids.extend(
+                    qmid_pack.tolist()
+                    if isinstance(qmid_pack, np.ndarray)
+                    else qmid_pack
+                )
+                self.g_pids.extend(
+                    gpid_pack.tolist()
+                    if isinstance(gpid_pack, np.ndarray)
+                    else gpid_pack
+                )
+                self.g_camids.extend(
+                    gcam_pack.tolist()
+                    if isinstance(gcam_pack, np.ndarray)
+                    else gcam_pack
+                )
+                self.g_mids.extend(
+                    gmid_pack.tolist()
+                    if isinstance(gmid_pack, np.ndarray)
+                    else gmid_pack
+                )
 
             qf = torch.cat(self.qf, dim=0)
             gf = torch.cat(self.gf, dim=0)
-            q_pids, q_camids, q_mids = map(np.asarray,
-                                           (self.q_pids, self.q_camids, self.q_mids))
-            g_pids, g_camids, g_mids = map(np.asarray,
-                                           (self.g_pids, self.g_camids, self.g_mids))
+            q_pids, q_camids, q_mids = map(
+                np.asarray, (self.q_pids, self.q_camids, self.q_mids)
+            )
+            g_pids, g_camids, g_mids = map(
+                np.asarray, (self.g_pids, self.g_camids, self.g_mids)
+            )
 
         if self.feat_norm:
             self.logger and self.logger.info("The test feature is normalized")
@@ -336,33 +382,42 @@ class R1_mAP_eval:
 
         distmat = None
         if self.reranking:
-            self.logger and self.logger.info('=> Enter reranking')
+            self.logger and self.logger.info("=> Enter reranking")
             distmat = re_ranking(qf, gf, k1=50, k2=15, lambda_value=0.3)
         else:
-            self.logger and self.logger.info(f'=> Computing DistMat in q-chunks (chunk={DISTMAT_Q_CHUNK})')
+            self.logger and self.logger.info(
+                f"=> Computing DistMat in q-chunks (chunk={DISTMAT_Q_CHUNK})"
+            )
 
         if self.top_k:
-            self.logger and self.logger.info('=> Computing top_k_indices')
+            self.logger and self.logger.info("=> Computing top_k_indices")
             if self.reranking:
                 indices = top_k_indices(distmat, self.top_k)
             else:
-                indices = compute_indices_chunked(qf, gf, top_k=self.top_k, q_chunk_size=DISTMAT_Q_CHUNK)
-            cmc, mAP = eval_func_top_k(indices, q_pids, g_pids,
-                                       q_camids, g_camids, q_mids, g_mids)
+                indices = compute_indices_chunked(
+                    qf, gf, top_k=self.top_k, q_chunk_size=DISTMAT_Q_CHUNK
+                )
+            cmc, mAP = eval_func_top_k(
+                indices, q_pids, g_pids, q_camids, g_camids, q_mids, g_mids
+            )
         else:
             if self.reranking:
                 indices = np.argsort(distmat, axis=1).astype(np.int32)
             else:
-                indices = compute_indices_chunked(qf, gf, top_k=0, q_chunk_size=DISTMAT_Q_CHUNK)
-            cmc, mAP = eval_func(indices, q_pids, g_pids,
-                                 q_camids, g_camids)
-
+                indices = compute_indices_chunked(
+                    qf, gf, top_k=0, q_chunk_size=DISTMAT_Q_CHUNK
+                )
+            cmc, mAP = eval_func(indices, q_pids, g_pids, q_camids, g_camids)
 
         modality_pair_results = []
-        if q_mids.size > 0 and g_mids.size > 0: # Check if modality information is available
+        if (
+            q_mids.size > 0 and g_mids.size > 0
+        ):  # Check if modality information is available
             unique_q_mod_ids = sorted(np.unique(q_mids))
             unique_g_mod_ids = sorted(np.unique(g_mids))
-            self.logger and self.logger.info(f"Starting modality-pair specific evaluation. Query mods: {unique_q_mod_ids}, Gallery mods: {unique_g_mod_ids}")
+            self.logger and self.logger.info(
+                f"Starting modality-pair specific evaluation. Query mods: {unique_q_mod_ids}, Gallery mods: {unique_g_mod_ids}"
+            )
 
             for q_mod_target in unique_q_mod_ids:
                 for g_mod_target in unique_g_mod_ids:
@@ -376,11 +431,17 @@ class R1_mAP_eval:
 
                     # Calculate indices for this pair (full argsort, int32)
                     if self.reranking:
-                        distmat_pair = distmat[query_indices_for_pair][:, gallery_indices_for_pair]
+                        distmat_pair = distmat[query_indices_for_pair][
+                            :, gallery_indices_for_pair
+                        ]
                         indices_pair = np.argsort(distmat_pair, axis=1).astype(np.int32)
                     else:
-                        query_indices_tensor = torch.from_numpy(query_indices_for_pair).long()
-                        gallery_indices_tensor = torch.from_numpy(gallery_indices_for_pair).long()
+                        query_indices_tensor = torch.from_numpy(
+                            query_indices_for_pair
+                        ).long()
+                        gallery_indices_tensor = torch.from_numpy(
+                            gallery_indices_for_pair
+                        ).long()
                         qf_pair = qf.index_select(0, query_indices_tensor)
                         gf_pair = gf.index_select(0, gallery_indices_tensor)
                         indices_pair = compute_indices_chunked(
@@ -388,49 +449,100 @@ class R1_mAP_eval:
                         )
 
                     # Use the same global eval_func for pairs. Ensure it can handle potentially smaller inputs.
-                    pair_cmc, pair_mAP = eval_func(indices_pair, q_pids_pair, g_pids_pair,
-                                                   q_camids_pair, g_camids_pair, max_rank=self.max_rank)
+                    pair_cmc, pair_mAP = eval_func(
+                        indices_pair,
+                        q_pids_pair,
+                        g_pids_pair,
+                        q_camids_pair,
+                        g_camids_pair,
+                        max_rank=self.max_rank,
+                    )
 
-                    modality_pair_results.append((q_mod_target, g_mod_target, pair_cmc, pair_mAP))
-                    self.logger.info(f"  Pair (Q:{q_mod_target}, G:{g_mod_target}) -> mAP: {pair_mAP:.2%}, Rank-1: {pair_cmc[0]:.2%}")
+                    modality_pair_results.append(
+                        (q_mod_target, g_mod_target, pair_cmc, pair_mAP)
+                    )
+                    self.logger.info(
+                        f"  Pair (Q:{q_mod_target}, G:{g_mod_target}) -> mAP: {pair_mAP:.2%}, Rank-1: {pair_cmc[0]:.2%}"
+                    )
         else:
-            self.logger and self.logger.info("Modality IDs (q_mids or g_mids) are empty or not available. Skipping pair-specific evaluation.")
+            self.logger and self.logger.info(
+                "Modality IDs (q_mids or g_mids) are empty or not available. Skipping pair-specific evaluation."
+            )
 
         view_results = {}
-        if getattr(self, 'evaluate_view_pairs', False):
+        if getattr(self, "evaluate_view_pairs", False):
             for query_view in (0, 1):
                 for gallery_view in (0, 1):
                     query_indices = np.where((q_camids >= 5) == bool(query_view))[0]
                     gallery_indices = np.where((g_camids >= 5) == bool(gallery_view))[0]
-                    key = '{}_to_{}'.format(('Ground', 'Aerial')[query_view], ('Ground', 'Aerial')[gallery_view])
+                    key = "{}_to_{}".format(
+                        ("Ground", "Aerial")[query_view],
+                        ("Ground", "Aerial")[gallery_view],
+                    )
                     if not len(query_indices) or not len(gallery_indices):
                         continue
                     valid_queries = 0
                     for camera in np.unique(q_camids[query_indices]):
-                        candidates = set(g_pids[gallery_indices][g_camids[gallery_indices] != camera].tolist())
-                        valid_queries += sum(int(pid in candidates) for pid in q_pids[query_indices][q_camids[query_indices] == camera])
+                        candidates = set(
+                            g_pids[gallery_indices][
+                                g_camids[gallery_indices] != camera
+                            ].tolist()
+                        )
+                        valid_queries += sum(
+                            int(pid in candidates)
+                            for pid in q_pids[query_indices][
+                                q_camids[query_indices] == camera
+                            ]
+                        )
                     if not valid_queries:
-                        view_results[key] = dict(mAP=None, rank1=None, rank5=None, rank10=None,
-                                                 valid_queries=0, status='no_cross_camera_positive')
+                        view_results[key] = dict(
+                            mAP=None,
+                            rank1=None,
+                            rank5=None,
+                            rank10=None,
+                            valid_queries=0,
+                            status="no_cross_camera_positive",
+                        )
                         if self.logger:
-                            self.logger.info('View %s -> unavailable: no cross-camera positive query', key)
+                            self.logger.info(
+                                "View %s -> unavailable: no cross-camera positive query",
+                                key,
+                            )
                         continue
                     if self.reranking:
-                        pair_indices = np.argsort(distmat[np.ix_(query_indices, gallery_indices)], axis=1).astype(np.int32)
+                        pair_indices = np.argsort(
+                            distmat[np.ix_(query_indices, gallery_indices)], axis=1
+                        ).astype(np.int32)
                     else:
                         pair_indices = compute_indices_chunked(
-                            qf[query_indices], gf[gallery_indices], top_k=0,
+                            qf[query_indices],
+                            gf[gallery_indices],
+                            top_k=0,
                             q_chunk_size=DISTMAT_Q_CHUNK,
                         )
                     pair_cmc, pair_map = eval_func(
-                        pair_indices, q_pids[query_indices], g_pids[gallery_indices],
-                        q_camids[query_indices], g_camids[gallery_indices], max_rank=self.max_rank,
+                        pair_indices,
+                        q_pids[query_indices],
+                        g_pids[gallery_indices],
+                        q_camids[query_indices],
+                        g_camids[gallery_indices],
+                        max_rank=self.max_rank,
                     )
-                    view_results[key] = dict(mAP=float(pair_map), rank1=float(pair_cmc[0]),
-                                             rank5=float(pair_cmc[4]), rank10=float(pair_cmc[9]),
-                                             valid_queries=valid_queries, status='evaluated')
+                    view_results[key] = dict(
+                        mAP=float(pair_map),
+                        rank1=float(pair_cmc[0]),
+                        rank5=float(pair_cmc[4]),
+                        rank10=float(pair_cmc[9]),
+                        valid_queries=valid_queries,
+                        status="evaluated",
+                    )
                     if self.logger:
-                        self.logger.info('View %s -> mAP %.4f%% Rank-1 %.4f%%', key, pair_map*100, pair_cmc[0]*100)
+                        self.logger.info(
+                            "View %s -> mAP %.4f%% Rank-1 %.4f%%",
+                            key,
+                            pair_map * 100,
+                            pair_cmc[0] * 100,
+                        )
         self.reset()
         self.last_view_results = view_results
         return cmc, mAP, modality_pair_results, q_pids, q_camids, qf, gf
